@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+  <h1 class="text-2xl sm:text-3xl font-extrabold">Internships &amp; Fresher Jobs</h1>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    {% for j in jobs %}
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2">
+      <span class="text-xs font-semibold text-emerald-600">{{ j.type }}</span>
+      <h2 class="font-bold text-lg">{{ j.title }}</h2>
+      <p class="text-xs text-slate-500">{{ j.company }} • {{ j.location }}</p>
+      <p class="text-xs font-semibold text-indigo-600">{{ j.stipend }}</p>
+      <a href="{{ j.url }}" target="_blank" class="text-xs font-semibold text-indigo-600 hover:underline inline-block mt-2">Apply Now →</a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

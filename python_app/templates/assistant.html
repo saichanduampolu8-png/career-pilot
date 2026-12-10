@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-4">
+  <div class="flex justify-between items-center">
+    <h1 class="text-2xl font-extrabold">Career Pilot AI Assistant</h1>
+    <select id="ai-lang" class="px-3 py-1.5 rounded-xl border text-xs bg-white dark:bg-slate-900">
+      <option>{{ user.primary_language }}</option>
+      <option>{{ user.secondary_language }}</option>
+    </select>
+  </div>
+  <div class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 h-[460px] flex flex-col justify-between">
+    <div id="chat-box" class="overflow-y-auto space-y-3 pr-2 text-sm">
+      <div class="bg-slate-100 dark:bg-slate-800 rounded-2xl px-4 py-3 max-w-[80%]">
+        Hi {{ user.full_name }}! Ask me anything about coding, AI, or interview prep.
+      </div>
+    </div>
+    <form onsubmit="sendChat(event)" class="flex gap-2 mt-4">
+      <input id="chat-in" required placeholder="Ask a doubt..." class="flex-1 px-4 py-2.5 rounded-xl border text-sm bg-transparent" />
+      <button type="submit" class="px-4 py-2.5 rounded-xl gradient-bg text-white text-sm font-semibold">Send</button>
+    </form>
+  </div>
+</div>
+<script>
+async function sendChat(e) {
+  e.preventDefault();
+  const inp = document.getElementById('chat-in');
+  const box = document.getElementById('chat-box');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  box.innerHTML += `<div class="flex justify-end"><div class="gradient-bg text-white rounded-2xl px-4 py-2.5 max-w-[80%]">${msg}</div></div>`;
+  inp.value = '';
+  const r = await fetch('/api/ai/chat', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ message: msg, language: document.getElementById('ai-lang').value })
+  });
+  const d = await r.json();
+  if (!r.ok || d.error) {
+    box.innerHTML += `<div class="bg-rose-50 text-rose-700 rounded-2xl px-4 py-3 max-w-[80%]">${d.error || 'AI request failed.'}</div>`;
+  } else {
+    box.innerHTML += `<div class="bg-slate-100 dark:bg-slate-800 rounded-2xl px-4 py-3 max-w-[80%] whitespace-pre-line">${d.reply}</div>`;
+  }
+  box.scrollTop = box.scrollHeight;
+}
+</script>
+{% endblock %}

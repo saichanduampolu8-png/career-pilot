@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+  <a href="/courses" class="text-xs font-semibold text-slate-500 hover:text-indigo-600">← Back to Courses</a>
+
+  <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row justify-between gap-4">
+    <div>
+      <span class="text-xs font-semibold text-indigo-600">{{ course.category }} • {{ course.level }}</span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold mt-1">{{ course.title }}</h1>
+      <p class="text-sm text-slate-500 mt-2">{{ course.description }}</p>
+    </div>
+    <div class="shrink-0">
+      <p class="text-xs font-bold mb-2">Filter YouTube by Language:</p>
+      <div class="flex gap-1.5">
+        {% for l in ['All', user.primary_language, user.secondary_language] %}
+        <a href="/courses/{{ course.id }}?lang={{ l }}" class="px-3 py-1 rounded-lg text-xs font-semibold {{ 'gradient-bg text-white' if active_lang == l else 'bg-slate-100 dark:bg-slate-800' }}">{{ l }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Syllabus -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 space-y-4">
+    <h2 class="font-bold text-lg">Syllabus &amp; Lessons</h2>
+    {% for sec in course.syllabus %}
+    <div>
+      <h3 class="text-sm font-bold text-indigo-600 mb-2">{{ sec.level }}</h3>
+      <div class="space-y-2">
+        {% for topic in sec.topics %}
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-sm">
+          <span>{{ topic }}</span>
+          {% if topic in completed_lessons %}
+          <span class="text-xs font-semibold text-emerald-600">✓ Completed</span>
+          {% else %}
+          <form action="/courses/{{ course.id }}/complete" method="post">
+            <input type="hidden" name="lesson" value="{{ topic }}" />
+            <button type="submit" class="px-3 py-1 rounded-lg gradient-bg text-white text-xs font-semibold">Mark Done</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- YouTube Channels -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 space-y-4">
+    <h2 class="font-bold text-lg">Recommended YouTube Channels</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {% for ch in channels %}
+      <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex justify-between items-center">
+        <div>
+          <p class="font-bold text-sm">{{ ch.name }} <span class="ml-2 px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px]">{{ ch.language }}</span></p>
+          <p class="text-xs text-slate-500 mt-1">{{ ch.playlist }} • {{ ch.level }}</p>
+        </div>
+        <a href="{{ ch.url }}" target="_blank" class="text-xs font-semibold text-indigo-600 hover:underline">Open →</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Assignments -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 space-y-4">
+    <h2 class="font-bold text-lg">Assignments &amp; Practical Tests</h2>
+    {% for a in course.assignments %}
+    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-3">
+      <p class="font-bold text-sm">{{ a.title }}</p>
+      <p class="text-xs text-slate-600 dark:text-slate-300">{{ a.question }}</p>
+      {% if a.type == 'mcq' %}
+      <div class="space-y-1">
+        {% for opt in a.options %}
+        <label class="flex items-center gap-2 text-xs">
+          <input type="radio" name="mcq-{{ a.id }}" value="{{ loop.index0 }}" /> {{ opt }}
+        </label>
+        {% endfor %}
+      </div>
+      <button onclick="evalMcq('{{ course.id }}', '{{ a.id }}', {{ a.correct_index }})" class="px-3 py-1.5 rounded-lg gradient-bg text-white text-xs font-semibold">Submit Answer</button>
+      {% else %}
+      <textarea id="short-{{ a.id }}" rows="2" placeholder="Write your answer..." class="w-full p-2 rounded-lg border text-xs bg-white dark:bg-slate-900"></textarea>
+      <button onclick="evalShort('{{ course.id }}', '{{ a.id }}')" class="px-3 py-1.5 rounded-lg gradient-bg text-white text-xs font-semibold">Submit for AI Evaluation</button>
+      {% endif %}
+      <p id="fb-{{ a.id }}" class="text-xs font-semibold text-indigo-600"></p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+async function evalMcq(courseId, aid, correctIdx) {
+  const sel = document.querySelector(`input[name="mcq-${aid}"]:checked`);
+  if (!sel) return;
+  const r = await fetch('/api/evaluate', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ course_id: courseId, assignment_id: aid, type: 'mcq', selected: sel.value, correct_index: correctIdx })
+  });
+  const d = await r.json();
+  document.getElementById(`fb-${aid}`).innerText = `Score: ${d.score}% — ${d.feedback}`;
+}
+async function evalShort(courseId, aid) {
+  const ans = document.getElementById(`short-${aid}`).value;
+  if (!ans.trim()) return;
+  const r = await fetch('/api/evaluate', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ course_id: courseId, assignment_id: aid, type: 'short', answer: ans })
+  });
+  const d = await r.json();
+  document.getElementById(`fb-${aid}`).innerText = `Score: ${d.score}% — ${d.feedback}`;
+}
+</script>
+{% endblock %}

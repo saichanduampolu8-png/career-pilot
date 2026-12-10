@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+  <div class="flex justify-between items-center">
+    <h1 class="text-2xl font-extrabold">Learning Notes &amp; Study Material</h1>
+    <button onclick="window.print()" class="px-4 py-2 rounded-xl gradient-bg text-white text-xs font-semibold no-print">Print / Save PDF</button>
+  </div>
+
+  <form action="/notes/add" method="post" class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 no-print">
+    <h2 class="font-bold text-sm">Add Personal Revision Note</h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <input name="title" required placeholder="Note title..." class="px-3 py-2 rounded-xl border text-sm bg-transparent" />
+      <input name="content" required placeholder="Key takeaway..." class="md:col-span-2 px-3 py-2 rounded-xl border text-sm bg-transparent" />
+    </div>
+    <button type="submit" class="px-4 py-2 rounded-xl gradient-bg text-white text-xs font-semibold">Save Note</button>
+  </form>
+
+  {% if personal_notes %}
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {% for pn in personal_notes %}
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+      <p class="font-bold text-sm">{{ pn.title }}</p>
+      <p class="text-xs text-slate-500 mt-1">{{ pn.content }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {% for n in course_notes %}
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-2">
+      <span class="text-xs font-semibold text-indigo-600">{{ n.course_title }} • {{ n.language }}</span>
+      <h3 class="font-bold">{{ n.title }}</h3>
+      <p class="text-xs text-slate-500">{{ n.content }}</p>
+      <p class="text-xs text-purple-600 font-medium">Interview Q: {{ n.interview_q }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
